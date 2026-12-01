@@ -22,6 +22,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 AGENTS = ("prioritizer", "reporter", "executor")
+_DRIVE = re.compile(r"^[A-Za-z]:")
 _RUN_ID = re.compile(r"^run-\d{8}T\d{6}Z-[0-9a-f]{8}$")
 
 
@@ -56,6 +57,10 @@ class Workspace:
 
     def path(self, relative: str) -> Path:
         """Resolve `relative` inside this workspace, refusing anything that escapes it."""
+        # Drive letters and backslashes are refused on every OS, not just Windows, so
+        # the same input is rejected wherever the agent runs.
+        if "\\" in relative or _DRIVE.match(relative):
+            raise WorkspaceError(f"{self.agent}: path {relative!r} is outside its workspace")
         candidate = Path(relative)
         if candidate.is_absolute() or candidate.drive or ".." in candidate.parts:
             raise WorkspaceError(f"{self.agent}: path {relative!r} is outside its workspace")

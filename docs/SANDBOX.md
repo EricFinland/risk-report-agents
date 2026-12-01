@@ -32,7 +32,8 @@ sandbox is the only place a tool would ever touch a target.
    (`network_mode: service:netguard`) and only starts after netguard reports
    ready.
 3. **The executor cannot change the rules.** It has every capability dropped,
-   `no-new-privileges`, and runs as uid 10001.
+   `no-new-privileges`, and runs as an unprivileged user: the calling user on
+   Linux (so it can write its workspace), uid 10001 otherwise, never root.
 
 `netguard.sh` refuses an allowlist entry that is in a metadata, loopback, or
 reserved range, or broader than /24, so a typo cannot open the sandbox up.

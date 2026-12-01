@@ -42,10 +42,26 @@ def _runner_with_env(env: dict[str, str]) -> Runner:
     return run
 
 
+def _sandbox_ids() -> tuple[str, str]:
+    """uid:gid for the executor, so it can write its workspace bind mount.
+
+    On Linux the executor runs as the calling (non-root) user, who owns the
+    workspace. As root, or on Windows and macOS (Docker Desktop maps ownership),
+    it uses the fixed unprivileged 10001.
+    """
+    getuid = getattr(os, "getuid", None)
+    if getuid is None or getuid() == 0:
+        return "10001", "10001"
+    return str(getuid()), str(os.getgid())
+
+
 def _compose(session_id: str, workspace: Path) -> tuple[list[str], dict[str, str]]:
     project = f"rr-{session_id.lower()}"
+    uid, gid = _sandbox_ids()
     env = {
         **os.environ,
+        "SANDBOX_UID": uid,
+        "SANDBOX_GID": gid,
         "SESSION_ID": session_id,
         "WORKSPACE": str(workspace.resolve()),
         "COMPOSE_PROJECT_NAME": project,

@@ -53,6 +53,8 @@ def test_unknown_agent_is_rejected(tmp_path):
         "../../other-run/x",
         "/etc/passwd",
         "C:/Windows/win.ini",
+        "C:relative.txt",
+        r"in\..\..\x",
         "in/../../x",
     ],
 )

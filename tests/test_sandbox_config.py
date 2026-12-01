@@ -48,7 +48,7 @@ def test_executor_is_confined():
     executor = _service("executor")
     assert 'network_mode: "service:netguard"' in executor
     assert "condition: service_healthy" in executor
-    assert 'user: "10001:10001"' in executor
+    assert 'user: "${SANDBOX_UID:-10001}:${SANDBOX_GID:-10001}"' in executor
     assert "noexec" in executor
     assert 'RISKREPORT_AGENT_CONTEXT: "1"' in executor
     mounts = [ln.strip()[2:] for ln in executor.splitlines() if ln.strip().startswith("- ")]
