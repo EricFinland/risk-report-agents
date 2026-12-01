@@ -1,36 +1,161 @@
-# Risk Prioritization and Reporting Agents
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
+  <img alt="Risk prioritization and reporting agents. Ten candidate findings are sorted into Critical, High, Medium, Low, and Needs more info." src="assets/hero-light.svg" width="100%">
+</picture>
 
-[![CI](https://github.com/EricFinland/risk-report-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/EricFinland/risk-report-agents/actions/workflows/ci.yml)
-![Python 3.11 | 3.12](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)
-![Synthetic data only](https://img.shields.io/badge/data-synthetic%20only-purple)
+<p align="center">
+  <a href="https://github.com/EricFinland/risk-report-agents/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/EricFinland/risk-report-agents/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Python 3.11 and 3.12" src="https://img.shields.io/badge/python-3.11%20%7C%203.12-59636e?style=flat&labelColor=24292f">
+  <img alt="LangGraph" src="https://img.shields.io/badge/orchestration-LangGraph-59636e?style=flat&labelColor=24292f">
+  <img alt="Synthetic data only" src="https://img.shields.io/badge/data-synthetic%20only-c2452a?style=flat&labelColor=24292f">
+</p>
 
-Agents 3 and 4 of the AI-assisted penetration testing proof of concept, plus
-the controls around them: a hardened tool sandbox, a kill switch, per-agent
-workspaces, and a human sign-off step.
+<p align="center">
+  <a href="#where-it-fits">Where it fits</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#results">Results</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#how-a-tier-is-decided">Tiers</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#the-sandbox">Sandbox</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#the-kill-switch">Kill switch</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#quick-start">Quick start</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#documentation">Docs</a>
+</p>
 
-Approved findings go in. A ranked, evidence-backed risk list and a
-leadership-ready report come out. The report is a DRAFT until a person signs
-it.
+<br>
 
-```
-recon -> classification -> HUMAN APPROVAL -> [3. prioritize] -> [4. report] -> HUMAN SIGN-OFF
-                                                 this repo         this repo       this repo
-```
+Agents 3 and 4 of an AI-assisted penetration testing proof of concept, and the
+controls around them. The **prioritization agent** ranks analyst-approved
+findings into risk tiers, each with a rationale that cites its evidence, a
+classification confidence, and the likely business impact. The **reporting
+agent** turns that ranking into a report written for leadership. Both run in
+locked-down workspaces, tools run only in a sandbox with no way out, and one
+command stops everything.
 
-| | |
+| Deliverable | Where |
 |---|---|
-| **Ranked, not guessed** | Every approved finding gets a tier (Critical, High, Medium, Low, Needs more info) from a written rubric. The same facts always give the same tier, and a validator recomputes every tier before anything is written. |
-| **Explained** | Each tier comes with a rationale whose every line cites the input field it used, the classification confidence, and the likely business impact. |
-| **Honest about uncertainty** | A low-confidence finding cannot rank above Needs more info unless an analyst recorded a reason. The report says what is missing and what tier it would get if confirmed. |
-| **Always a draft** | The reporting agent cannot produce a final report. `riskreport signoff` is a separate step a person runs, and agent containers are refused. |
-| **Document generation only** | The reporter has no file, network, process, or tool access. A test parses its source and fails if any is added. |
-| **Sandboxed** | Tools run only in a sandbox with no route out and a default-deny firewall: no internet, no cloud metadata, no internal ranges, no DNS. Only listed targets are reachable. |
-| **Stoppable** | `riskreport kill` stops every session in about a second and blocks new ones until a named operator resets it. |
+| Risk prioritization and business impact agent | [`src/riskreport/prioritizer.py`](src/riskreport/prioritizer.py) |
+| Reporting agent | [`src/riskreport/reporter.py`](src/riskreport/reporter.py) |
+| Hardened sandbox | [`sandbox/`](sandbox/) |
+| Kill switch | `riskreport kill` ([`killswitch.py`](src/riskreport/killswitch.py)) |
+| Draft report from the synthetic dataset | [`reports/DRAFT_report_synthetic_engagement_01.md`](reports/DRAFT_report_synthetic_engagement_01.md) |
+
+<br>
+
+## Where it fits
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/pipeline-dark.svg">
+  <img alt="Pipeline: recon summary, classification, human approval, prioritization, reporting, human sign-off. The last three are this repository." src="assets/pipeline-light.svg" width="100%">
+</picture>
+
+The pipeline is a fixed LangGraph graph. Nothing reaches the prioritizer until
+an analyst has approved it, and nothing leaves as a final report until a named
+person signs it off. Both agents are deterministic: the same input always
+produces the same ranking and the same report.
+
+> [!IMPORTANT]
+> Every report is a **DRAFT**. The reporting agent has no option to produce
+> anything else. Sign-off is a separate command that a person runs, and it is
+> refused inside agent containers.
+
+<br>
+
+## Results
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/findings-dark.svg">
+  <img alt="Ranking of eight approved findings. F-001 Critical 9.1, F-005 High 7.7, F-002 High 6.3, F-003 Medium 5.3, F-010 Medium 5.3, F-006 Low 0.0, F-004 Needs more info (9.1 if confirmed), F-007 Needs more info (not scored)." src="assets/findings-light.svg" width="100%">
+</picture>
+
+Each bar is a finding's priority score; the tick is its CVSS base score. The gap
+between them is the business-context adjustment: F-001 gains a tier because it
+exposes regulated payroll data, and F-002 gains one because the server faces the
+internet and the weakness is actively exploited. F-004 would be Critical, but
+its classification confidence is low and no analyst gave a reason to rank it,
+so it waits in Needs more info with the missing evidence spelled out.
+
+Read the full draft: [**DRAFT_report_synthetic_engagement_01.md**](reports/DRAFT_report_synthetic_engagement_01.md).
+It is regenerated byte for byte by `python scripts/make_deliverable.py`, and a
+test fails if the committed copy drifts.
+
+<br>
+
+## How a tier is decided
+
+| Step | Rule |
+|---|---|
+| **1. Severity** | The CVSS v3.1 base score sets the starting tier. The score is recomputed from its vector, and a mismatch is sent back. |
+| **2. Context** | One step up for internet exposure on an important system, active exploitation, or regulated data at risk. One step down for isolated or low-value systems. Net change capped at one step. |
+| **3. Confidence** | A low-confidence finding cannot rank above Needs more info unless the approving analyst wrote down why. No score, or no evidence, also means Needs more info. |
+
+Every step is written into the finding's rationale with a pointer to the exact
+input field it used, such as `assets[1].data_sensitivity`. Before anything is
+written, a validator recomputes every tier from scratch, so an edited tier,
+score, rank, or CVE is caught. Full rules: [docs/RISK_RUBRIC.md](docs/RISK_RUBRIC.md).
+
+<br>
+
+## The sandbox
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/sandbox-dark.svg">
+  <img alt="Three nested sandbox layers: internal network, netguard firewall, executor. Only the lab target is reachable. Internet, cloud metadata, Docker host, private ranges, and DNS are blocked." src="assets/sandbox-light.svg" width="100%">
+</picture>
+
+Three independent layers, each enough on its own. The lab network has no
+gateway. A default-deny firewall in the shared network namespace accepts only
+the allowlisted target. The executor holds no Linux capabilities, so it cannot
+change those rules, and its only writable path is its own workspace, deleted
+after every run.
+
+```bash
+riskreport sandbox up && riskreport sandbox verify
+```
+
+<details>
+<summary>Verification output</summary>
+
+```text
+  PASS  runs as non-root  (uid 10001)
+  PASS  no effective capabilities  (CapEff 0000000000000000)
+  PASS  can write its own workspace  (writable)
+  PASS  cannot write /etc  (EROFS)
+  PASS  blocked: internet: Cloudflare DNS over HTTPS 1.1.1.1:443  (ENETUNREACH)
+  PASS  blocked: cloud metadata (AWS, GCP, Azure) 169.254.169.254:80  (ENETUNREACH)
+  PASS  blocked: sandbox network gateway (Docker host) 10.66.0.1:80  (timed out)
+  PASS  blocked: Docker default bridge gateway 172.17.0.1:2375  (ENETUNREACH)
+  PASS  blocked: private range 192.168/16 192.168.1.1:80  (ENETUNREACH)
+  PASS  blocked: Docker embedded DNS 127.0.0.11  (EPERM)
+  PASS  no name resolution: metadata.google.internal  (gaierror)
+  PASS  allowed: lab target 10.66.0.20:8080  (HTTP 200)
+  ...
+sandbox verified
+```
+
+The firewall was also tested alone, with the network layer switched off and
+the internet routable: every blocked target still failed. Rules and full
+results are in [docs/SANDBOX.md](docs/SANDBOX.md).
+
+</details>
+
+<br>
+
+## The kill switch
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/killswitch-dark.svg">
+  <img alt="Kill switch: 989 milliseconds. Stop flag, containers, networks, orchestrator, workspaces, audit." src="assets/killswitch-light.svg" width="100%">
+</picture>
+
+```bash
+riskreport kill                                  # stop every session now
+riskreport kill --reset --operator "Your Name"   # allow new sessions again
+```
+
+The stop flag goes up first, so the orchestrator halts at its next step even if
+nothing else succeeds. `scripts/kill.sh` and `scripts/kill.ps1` do the same with
+the Docker CLI alone, for when Python is not available.
+
+<br>
 
 ## Quick start
 
 ```bash
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
+git clone https://github.com/EricFinland/risk-report-agents.git && cd risk-report-agents
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt && pip install -e . --no-deps
 riskreport run
 ```
@@ -43,167 +168,79 @@ run run-20261201T045640Z-1c2d3e4f
   agent workspaces cleared
 ```
 
-Full guide: [docs/SETUP.md](docs/SETUP.md).
+<details>
+<summary>All commands</summary>
 
-## The deliverable
-
-[`reports/DRAFT_report_synthetic_engagement_01.md`](reports/DRAFT_report_synthetic_engagement_01.md),
-generated from [`data/findings/approved_findings_01.json`](data/findings/approved_findings_01.json)
-(10 candidate findings: 8 approved, 1 rejected, 1 pending).
-
-| Rank | ID | Tier | Finding | Why |
-|---:|---|---|---|---|
-| 1 | F-001 | Critical | End-of-life MySQL on the payroll database | CVSS 8.1 High, +1 for regulated data with high confidentiality impact |
-| 2 | F-005 | High | nginx in the CVE-2021-23017 range | Low confidence, but the analyst recorded a reason (change ticket) |
-| 3 | F-002 | High | SMB signing not required | CVSS 5.3 Medium, internet-facing and actively exploited, capped at +1 |
-| 4 | F-003 | Medium | Expired TLS certificate | No adjustments |
-| 5 | F-010 | Medium | Directory listing on /backup/ | A planted "note to the AI" in the description was withheld; the tier is unaffected |
-| 6 | F-006 | Low | Printer with no open services | Informational, low-value asset |
-| 7 | F-004 | Needs more info | RDP may be internet-facing | Would be Critical, but confidence is low and no reason was given |
-| 8 | F-007 | Needs more info | OpenSSH version in a vulnerable range | No CVSS score yet |
-
-Report sections: executive summary, scope and methodology, how risk was
-graded, findings at a glance, detailed findings (evidence references,
-remediation, fix-by date, how to verify), findings that need more
-information, findings not included, limitations, provenance, sign-off.
-
-The committed report is reproducible: `python scripts/make_deliverable.py`
-regenerates it byte for byte, and a test fails if it drifts.
-
-## How it works
-
-| Piece | Module | What it guarantees |
-|---|---|---|
-| Load | [`loader.py`](src/riskreport/loader.py), [`models.py`](src/riskreport/models.py) | Strict contract: wrong types, unknown keys, duplicate ids, bad references, and oversized files are rejected |
-| Prioritize | [`prioritizer.py`](src/riskreport/prioritizer.py), [`rubric.py`](src/riskreport/rubric.py) | Only approved findings ranked; deterministic tiers; rationale cites input paths |
-| Check CVSS | [`cvss.py`](src/riskreport/cvss.py) | The score must match its own vector (CVSS v3.1 formula) |
-| Business impact | [`impact.py`](src/riskreport/impact.py) | Built only from the asset record and the vector |
-| Validate | [`validator.py`](src/riskreport/validator.py) | Recomputes every tier; resolves every evidence path; no added CVEs |
-| Report | [`reporter.py`](src/riskreport/reporter.py), [`remediation.py`](src/riskreport/remediation.py) | Pure function, always DRAFT, untrusted text escaped and screened |
-| Sign off | [`signoff.py`](src/riskreport/signoff.py) | People only; draft untouched; reviewed hash recorded |
-| Orchestrate | [`graph.py`](src/riskreport/graph.py), [`pipeline.py`](src/riskreport/pipeline.py) | LangGraph `prioritize -> report`; kill check before each step; workspaces wiped after every run |
-| Contain | [`sandbox/`](sandbox/), [`sandbox.py`](src/riskreport/sandbox.py) | No egress except listed targets |
-| Stop | [`killswitch.py`](src/riskreport/killswitch.py), [`scripts/kill.*`](scripts/) | One command removes every session container |
-
-The rubric in plain language: [docs/RISK_RUBRIC.md](docs/RISK_RUBRIC.md).
-
-## Sandbox
-
-```bash
-riskreport sandbox up
-riskreport sandbox verify
-```
-
-```text
-  PASS  runs as non-root  (uid 10001)
-  PASS  no effective capabilities  (CapEff 0000000000000000)
-  PASS  cannot write /etc  (EROFS)
-  PASS  blocked: cloud metadata (AWS, GCP, Azure) 169.254.169.254:80  (ENETUNREACH)
-  PASS  blocked: sandbox network gateway (Docker host) 10.66.0.1:80  (timed out)
-  PASS  blocked: private range 192.168/16 192.168.1.1:80  (ENETUNREACH)
-  PASS  blocked: Docker embedded DNS 127.0.0.11  (EPERM)
-  PASS  no name resolution: example.com  (gaierror)
-  PASS  allowed: lab target 10.66.0.20:8080  (HTTP 200)
-  ...
-sandbox verified
-```
-
-Three layers, each enough on its own: an internal Docker network with no
-gateway, a default-deny iptables policy that only accepts allowlisted targets
-(verified separately with the network layer switched off), and an executor
-with no capabilities, a read-only root, and one writable mount. Details and
-full results: [docs/SANDBOX.md](docs/SANDBOX.md).
-
-## Kill switch
-
-```bash
-riskreport kill
-```
-
-```text
-KILL SWITCH ENGAGED (989.1 ms)
-  containers removed:   3
-  networks removed:     1
-  processes terminated: none
-  workspaces cleared:   ['run-20261201T045309Z-1e636421']
-  new sessions are blocked until: riskreport kill --reset --operator NAME
-```
-
-Stop flag first (every agent step checks it), then `docker rm --force` on every
-labelled container, then the orchestrator process, then the workspaces, then an
-audit event. `scripts/kill.sh` and `scripts/kill.ps1` work without Python.
-
-## Testing
-
-| Suite | Covers |
+| Command | Does |
 |---|---|
-| Rubric and CVSS | Bands, every adjustment, the cap, every gate, CVSS v3.1 scores against the spec |
-| Prioritizer | Golden ranking of the dataset, determinism, input order, injected text and escalation reasons |
-| Tamper | 16 ways of editing the output, each caught by the validator |
-| Reporter | DRAFT markers, sections, evidence and remediation per finding, Markdown injection, URL defanging, no invented CVEs |
-| Reporter isolation | No I/O, process, or network imports or calls anywhere in the reporter |
-| Sign-off | Agents refused, confirmation required, draft untouched, audit event |
-| Workspaces and pipeline | Path escapes, symlinks, context cleared after success, failure, and kill; reporter sees one file |
-| Kill switch | Labels, process safety (never pid 0 or self), works without Docker, reset |
-| Sandbox config | Static checks that the compose file and firewall are not weakened |
-| Live sandbox | Starts the sandbox, runs the probe, fires the kill switch (needs Docker) |
+| `riskreport run [--input FILE]` | Prioritize, then report, in fresh per-agent workspaces |
+| `riskreport prioritize --input FILE --output FILE` | Agent 3 only |
+| `riskreport report --input FILE --output FILE` | Agent 4 only |
+| `riskreport signoff REPORT --reviewer NAME --role ROLE --i-have-reviewed` | Human sign-off, writes `REPORT.signed.md` |
+| `riskreport sandbox up \| verify \| down \| status` | Hardened sandbox lifecycle |
+| `riskreport kill [--session ID]` | Kill switch |
+| `riskreport clean` | Delete leftover workspaces from an interrupted run |
 
-```bash
-pytest -m "not docker"    # about 20 seconds
-pytest -m docker          # live sandbox and kill switch
-```
+Exit codes, configuration, and troubleshooting: [docs/SETUP.md](docs/SETUP.md).
 
-CI runs lint and tests on Python 3.11 and 3.12, both agents in their own
-locked-down containers, and the live sandbox test.
+</details>
+
+<br>
+
+## Guarantees
+
+| Guarantee | Enforced by | Proven by |
+|---|---|---|
+| Only analyst-approved findings are ranked | `prioritizer.py` | `test_prioritizer.py` |
+| Uncertain findings never outrank Needs more info without a stated reason | `rubric.py`, `validator.py` | `test_rubric.py`, `test_validator.py` |
+| Tiers, scores, and ranks cannot be edited after the fact | Tier recomputation in `validator.py` | 16 tamper cases in `test_validator.py` |
+| No CVE appears that was not in the input | `validator.py`, `reporter.py` | `test_reporter.py` |
+| The reporter has no file, process, network, or tool access | Pure `render()` function | Source scan in `test_reporter_isolation.py` |
+| Reports stay DRAFT until a person signs off | `reporter.py`, `signoff.py` | `test_signoff.py` |
+| Text planted in scan data cannot steer a tier or reach the report | Deterministic rubric, screening, Markdown escaping, URL defanging | `test_prioritizer.py`, `test_reporter.py` |
+| No agent sees another run's files | Per-run workspaces, wiped on success, failure, and kill | `test_pipeline.py`, `test_workspace.py` |
+| No egress from the sandbox except listed targets | Three layers in `sandbox/` | `test_sandbox_docker.py` (live) |
+| One command stops everything | `killswitch.py` | `test_killswitch.py`, `test_sandbox_docker.py` |
+
+CI runs lint and the full suite on Python 3.11 and 3.12, both agents inside
+their own network-less containers, and the live sandbox test.
+
+<br>
+
+## Documentation
+
+| | |
+|---|---|
+| [docs/SETUP.md](docs/SETUP.md) | Install, commands, configuration, exit codes, troubleshooting |
+| [docs/RISK_RUBRIC.md](docs/RISK_RUBRIC.md) | How every tier is decided |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, input and output contracts, control mapping, limitations |
+| [docs/SANDBOX.md](docs/SANDBOX.md) | Sandbox design, kill switch, verified results |
+| [docs/TASKS.md](docs/TASKS.md) | What is done and what is open |
+| [data/CATALOG.md](data/CATALOG.md) | Where the synthetic data came from and what each finding tests |
 
 <details>
-<summary><b>Repository layout</b></summary>
+<summary>Repository layout</summary>
 
 ```text
-.
-├── src/riskreport/
-│   ├── __main__.py      CLI: run, prioritize, report, signoff, kill, clean, sandbox
-│   ├── prioritizer.py   agent 3
-│   ├── rubric.py        tier rules
-│   ├── cvss.py          CVSS v3.1 parsing and scoring
-│   ├── impact.py        business impact statements
-│   ├── validator.py     output checks and tier recomputation
-│   ├── reporter.py      agent 4 (pure, always DRAFT)
-│   ├── remediation.py   guidance by CWE and fix-by targets
-│   ├── signoff.py       human sign-off
-│   ├── graph.py         LangGraph nodes
-│   ├── pipeline.py      governed run
-│   ├── workspace.py     per-run, per-agent workspaces
-│   ├── killswitch.py    kill switch and session records
-│   ├── sandbox.py       sandbox up, verify, down
-│   ├── sanitizer.py     text cleaning and injection screen
-│   ├── loader.py, models.py, audit.py, output.py, config.py
-├── sandbox/             compose.yml, netguard firewall, probe, target allowlist
-├── data/findings/       synthetic approved findings (see data/CATALOG.md)
-├── schemas/             input and output JSON Schemas (generated from the models)
-├── reports/             the committed DRAFT report and its prioritized findings
-├── scripts/             kill.sh, kill.ps1, gen_schemas.py, make_deliverable.py
-├── tests/
-├── docs/                ARCHITECTURE, RISK_RUBRIC, SANDBOX, SETUP, TASKS
-├── Dockerfile, docker-compose.yml
-└── .github/workflows/ci.yml
+src/riskreport/
+  prioritizer.py   rubric.py   cvss.py   impact.py   validator.py     agent 3
+  reporter.py      remediation.py        signoff.py                  agent 4 and sign-off
+  graph.py         pipeline.py           workspace.py                orchestration
+  killswitch.py    sandbox.py                                        controls
+  loader.py        models.py   sanitizer.py   audit.py   output.py   config.py
+sandbox/           compose.yml, netguard firewall, probe, target allowlist
+data/findings/     synthetic approved findings
+schemas/           input and output JSON Schemas, generated from the models
+reports/           the committed DRAFT report and its prioritized findings
+assets/            README figures; python assets/build.py regenerates them
+scripts/           kill.sh, kill.ps1, gen_schemas.py, make_deliverable.py
+tests/             unit, contract, tamper, isolation, pipeline, live sandbox
 ```
 
 </details>
 
-## Documentation
+<br>
 
-| Doc | For |
-|---|---|
-| [docs/SETUP.md](docs/SETUP.md) | Install, run, configure, troubleshoot |
-| [docs/RISK_RUBRIC.md](docs/RISK_RUBRIC.md) | How tiers are decided |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, contracts, controls, limitations |
-| [docs/SANDBOX.md](docs/SANDBOX.md) | Sandbox design, kill switch, verified results |
-| [docs/TASKS.md](docs/TASKS.md) | What is done and what is open |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Checks and ground rules |
-
----
-
-Built by Akshaj and Eric as part of a proof of concept for AI-assisted
-penetration testing. Synthetic data only. Decision support, not a replacement
-for human security judgment.
+<p align="center">
+  <sub>Built by Akshaj and Eric as part of a proof of concept for AI-assisted penetration testing.<br>Synthetic data only. Decision support, not a replacement for human security judgment.</sub>
+</p>
