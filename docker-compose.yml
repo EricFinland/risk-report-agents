@@ -11,6 +11,8 @@
 #   cp workspaces/$RUN_ID/prioritizer/out/prioritized_findings.json workspaces/$RUN_ID/reporter/in/
 #   RUN_ID=$RUN_ID docker compose run --rm reporter
 #
+# On Linux, add AGENT_UID=$(id -u) AGENT_GID=$(id -g) so the containers can write
+# workspaces you own (the image user is uid 10001, never root).
 # `riskreport run` does the same in-process with the same workspace rules.
 # The tool-execution sandbox is separate: see sandbox/compose.yml.
 

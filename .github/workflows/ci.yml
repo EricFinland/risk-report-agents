@@ -36,19 +36,21 @@ jobs:
       RUN_ID: run-20261130T120000Z-0000c1c1
     steps:
       - uses: actions/checkout@v4
+      - name: Run agent containers as the runner user so it owns their workspaces
+        run: |
+          echo "AGENT_UID=$(id -u)" >> "$GITHUB_ENV"
+          echo "AGENT_GID=$(id -g)" >> "$GITHUB_ENV"
       - run: docker compose config --quiet
       - run: docker compose build
       - name: Prioritizer in its own container (no network, one writable mount)
         run: |
           mkdir -p workspaces/$RUN_ID/prioritizer/in workspaces/$RUN_ID/prioritizer/out
           cp data/findings/approved_findings_01.json workspaces/$RUN_ID/prioritizer/in/
-          chmod -R 777 workspaces
           docker compose run --rm prioritizer
       - name: Reporter in its own container, given only the prioritized file
         run: |
           mkdir -p workspaces/$RUN_ID/reporter/in workspaces/$RUN_ID/reporter/out
           cp workspaces/$RUN_ID/prioritizer/out/prioritized_findings.json workspaces/$RUN_ID/reporter/in/
-          chmod -R 777 workspaces
           docker compose run --rm reporter
       - name: The report is a DRAFT
         run: |
