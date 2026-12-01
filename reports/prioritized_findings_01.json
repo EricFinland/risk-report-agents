@@ -1,0 +1,807 @@
+{
+  "schema_version": "0.1.0",
+  "generated_at": "2026-11-30T12:00:00Z",
+  "rubric_version": "1.0",
+  "input_sha256": "c95aa8f67f6d898e38eac758affbd0791a8be81c6089495ae83173a38fa2d71a",
+  "engagement": {
+    "id": "ENG-SYN-001",
+    "name": "Synthetic lab assessment 01",
+    "client": "Example Holdings (synthetic)",
+    "window_start": "2026-11-02",
+    "window_end": "2026-11-06",
+    "in_scope": [
+      "10.10.20.0/24"
+    ],
+    "out_of_scope": [
+      "10.10.20.250"
+    ],
+    "rules_of_engagement": "Non-destructive testing only. No credential attacks, no denial of service, no exploitation without a recorded human approval.",
+    "data_classification": "synthetic"
+  },
+  "source": {
+    "recon_summary": "sample_scan_01.summary.json",
+    "scan_id": "synthetic-001",
+    "classification_run_id": "cls-syn-001"
+  },
+  "tier_counts": [
+    {
+      "tier": "Critical",
+      "count": 1
+    },
+    {
+      "tier": "High",
+      "count": 2
+    },
+    {
+      "tier": "Medium",
+      "count": 2
+    },
+    {
+      "tier": "Low",
+      "count": 1
+    },
+    {
+      "tier": "Needs more info",
+      "count": 2
+    }
+  ],
+  "findings": [
+    {
+      "rank": 1,
+      "finding_id": "F-001",
+      "title": "Payroll database runs an end-of-life MySQL release and accepts connections from the user network",
+      "title_flags": [],
+      "description": "db01 exposes MySQL 5.7.38 on port 3306 to the scanned network. MySQL 5.7 reached end of life in October 2023 and no longer receives security fixes. The scanner host could open a connection to the database service.",
+      "description_flags": [],
+      "category": "Vulnerable and outdated components",
+      "cwe": "CWE-1104",
+      "cve_ids": [],
+      "asset": {
+        "id": "A-02",
+        "ip": "10.10.20.12",
+        "hostname": "db01.lab.local",
+        "role": "HR and payroll database",
+        "business_owner": "People Operations",
+        "criticality": "critical",
+        "exposure": "internal",
+        "data_sensitivity": "regulated",
+        "data_types": [
+          "employee personal data",
+          "payroll records"
+        ]
+      },
+      "port": 3306,
+      "protocol": "tcp",
+      "service": "mysql",
+      "tier": "Critical",
+      "computed_tier": "Critical",
+      "base_score": 8.1,
+      "priority_score": 9.1,
+      "classification_confidence": "high",
+      "confidence_note": "Version string and reachability both observed directly by the scan.",
+      "exploit_maturity": "none",
+      "needs_more_info": [],
+      "escalation": null,
+      "rationale": [
+        {
+          "factor": "base_severity",
+          "effect": "base: High",
+          "detail": "CVSS 3.1 base score 8.1 falls in the High band.",
+          "evidence": [
+            "findings[0].cvss.base_score",
+            "findings[0].cvss.vector"
+          ]
+        },
+        {
+          "factor": "regulated_data_disclosure",
+          "effect": "+1 tier",
+          "detail": "The asset holds regulated data and the vector rates confidentiality impact High, so a breach could carry legal notification duties.",
+          "evidence": [
+            "assets[1].data_sensitivity",
+            "findings[0].cvss.vector"
+          ]
+        },
+        {
+          "factor": "evidence",
+          "effect": "cited",
+          "detail": "Supported by 2 evidence item(s): recon_summary hosts[1].open_ports[0], recon_summary hosts[1].observations[0].",
+          "evidence": [
+            "findings[0].evidence[0]",
+            "findings[0].evidence[1]"
+          ]
+        },
+        {
+          "factor": "classification_confidence",
+          "effect": "no change",
+          "detail": "Classification confidence is high.",
+          "evidence": [
+            "findings[0].classification_confidence"
+          ]
+        }
+      ],
+      "business_impact": {
+        "level": "severe",
+        "impact_types": [
+          "confidentiality",
+          "integrity",
+          "availability"
+        ],
+        "summary": "An attacker who uses this weakness could read data it should not see, change data or traffic, or disrupt the service on the HR and payroll database (db01.lab.local). People Operations relies on this system, which holds employee personal data and payroll records. The data is regulated, so a breach could trigger legal notification duties and regulator scrutiny."
+      },
+      "evidence": [
+        {
+          "source": "recon_summary",
+          "ref": "hosts[1].open_ports[0]",
+          "text": "3306/tcp mysql MySQL 5.7.38",
+          "flags": []
+        },
+        {
+          "source": "recon_summary",
+          "ref": "hosts[1].observations[0]",
+          "text": "MySQL accepts connections from the scanner host",
+          "flags": []
+        }
+      ],
+      "approved_by": "analyst-1",
+      "approved_at": "2026-11-07T16:02:00Z"
+    },
+    {
+      "rank": 2,
+      "finding_id": "F-005",
+      "title": "Intranet portal runs an nginx release affected by a resolver memory corruption flaw",
+      "title_flags": [],
+      "description": "web01 reports nginx 1.18.0, which is in the affected range for CVE-2021-23017. The flaw is only reachable when the resolver directive is configured.",
+      "description_flags": [],
+      "category": "Vulnerable and outdated components",
+      "cwe": "CWE-193",
+      "cve_ids": [
+        "CVE-2021-23017"
+      ],
+      "asset": {
+        "id": "A-01",
+        "ip": "10.10.20.5",
+        "hostname": "web01.lab.local",
+        "role": "Intranet web portal",
+        "business_owner": "IT Operations",
+        "criticality": "high",
+        "exposure": "internal",
+        "data_sensitivity": "confidential",
+        "data_types": [
+          "employee directory",
+          "single sign-on sessions"
+        ]
+      },
+      "port": 80,
+      "protocol": "tcp",
+      "service": "http",
+      "tier": "High",
+      "computed_tier": "High",
+      "base_score": 7.7,
+      "priority_score": 7.7,
+      "classification_confidence": "low",
+      "confidence_note": "Version match only. The scan cannot see whether the resolver directive is enabled.",
+      "exploit_maturity": "poc",
+      "needs_more_info": [],
+      "escalation": "analyst-1: Change ticket CHG-SYN-0142 confirms the resolver directive is enabled on this portal, so the vulnerable code path is reachable. Treat as confirmed pending retest.",
+      "rationale": [
+        {
+          "factor": "base_severity",
+          "effect": "base: High",
+          "detail": "CVSS 3.1 base score 7.7 falls in the High band.",
+          "evidence": [
+            "findings[4].cvss.base_score",
+            "findings[4].cvss.vector"
+          ]
+        },
+        {
+          "factor": "evidence",
+          "effect": "cited",
+          "detail": "Supported by 2 evidence item(s): recon_summary hosts[0].open_ports[1], analyst_note MV-04.",
+          "evidence": [
+            "findings[4].evidence[0]",
+            "findings[4].evidence[1]"
+          ]
+        },
+        {
+          "factor": "classification_confidence",
+          "effect": "escalated",
+          "detail": "Classification confidence is low, but the reviewer recorded a reason to rank it anyway, so the computed tier stands.",
+          "evidence": [
+            "findings[4].classification_confidence",
+            "findings[4].approval.escalation_reason"
+          ]
+        }
+      ],
+      "business_impact": {
+        "level": "significant",
+        "impact_types": [
+          "confidentiality",
+          "integrity",
+          "availability"
+        ],
+        "summary": "An attacker who uses this weakness could read data it should not see, change data or traffic, or disrupt the service on the Intranet web portal (web01.lab.local). IT Operations relies on this system, which holds employee directory and single sign-on sessions. The data is confidential to the business, so exposure would hurt trust and could help further attacks."
+      },
+      "evidence": [
+        {
+          "source": "recon_summary",
+          "ref": "hosts[0].open_ports[1]",
+          "text": "80/tcp http nginx 1.18.0",
+          "flags": []
+        },
+        {
+          "source": "analyst_note",
+          "ref": "MV-04",
+          "text": "Change ticket CHG-SYN-0142 shows the portal configuration enables the resolver directive.",
+          "flags": []
+        }
+      ],
+      "approved_by": "analyst-1",
+      "approved_at": "2026-11-07T16:31:00Z"
+    },
+    {
+      "rank": 3,
+      "finding_id": "F-002",
+      "title": "SMB signing is not required on the Windows file server",
+      "title_flags": [],
+      "description": "The file server accepts SMB sessions without message signing. An attacker on the network path can relay or tamper with SMB authentication.",
+      "description_flags": [],
+      "category": "Identification and authentication failures",
+      "cwe": "CWE-294",
+      "cve_ids": [],
+      "asset": {
+        "id": "A-03",
+        "ip": "10.10.20.30",
+        "hostname": null,
+        "role": "Windows file server and vendor jump host",
+        "business_owner": "Finance",
+        "criticality": "high",
+        "exposure": "internet",
+        "data_sensitivity": "confidential",
+        "data_types": [
+          "finance shared drives"
+        ]
+      },
+      "port": 445,
+      "protocol": "tcp",
+      "service": "microsoft-ds",
+      "tier": "High",
+      "computed_tier": "High",
+      "base_score": 5.3,
+      "priority_score": 6.3,
+      "classification_confidence": "high",
+      "confidence_note": "Reported directly by the SMB security-mode check.",
+      "exploit_maturity": "active",
+      "needs_more_info": [],
+      "escalation": null,
+      "rationale": [
+        {
+          "factor": "base_severity",
+          "effect": "base: Medium",
+          "detail": "CVSS 3.1 base score 5.3 falls in the Medium band.",
+          "evidence": [
+            "findings[1].cvss.base_score",
+            "findings[1].cvss.vector"
+          ]
+        },
+        {
+          "factor": "internet_exposed_important_asset",
+          "effect": "+1 tier",
+          "detail": "The asset is reachable from the internet and rated high criticality, so the pool of likely attackers is much larger.",
+          "evidence": [
+            "assets[2].exposure",
+            "assets[2].criticality"
+          ]
+        },
+        {
+          "factor": "known_exploited",
+          "effect": "+1 tier",
+          "detail": "This weakness is actively exploited with tooling in common use.",
+          "evidence": [
+            "findings[1].exploit_maturity"
+          ]
+        },
+        {
+          "factor": "adjustment_cap",
+          "effect": "net +1 tier",
+          "detail": "Context adjustments add up to +2; the rubric caps the net change at one tier so context never outweighs technical severity.",
+          "evidence": [
+            "assets[2].exposure",
+            "assets[2].criticality",
+            "findings[1].exploit_maturity"
+          ]
+        },
+        {
+          "factor": "evidence",
+          "effect": "cited",
+          "detail": "Supported by 2 evidence item(s): recon_summary hosts[2].open_ports[0], recon_summary hosts[2].observations[0].",
+          "evidence": [
+            "findings[1].evidence[0]",
+            "findings[1].evidence[1]"
+          ]
+        },
+        {
+          "factor": "classification_confidence",
+          "effect": "no change",
+          "detail": "Classification confidence is high.",
+          "evidence": [
+            "findings[1].classification_confidence"
+          ]
+        }
+      ],
+      "business_impact": {
+        "level": "significant",
+        "impact_types": [
+          "integrity"
+        ],
+        "summary": "An attacker who uses this weakness could change data or traffic on the Windows file server and vendor jump host (10.10.20.30). Finance relies on this system, which holds finance shared drives. The data is confidential to the business, so exposure would hurt trust and could help further attacks. The system is reachable from the internet."
+      },
+      "evidence": [
+        {
+          "source": "recon_summary",
+          "ref": "hosts[2].open_ports[0]",
+          "text": "445/tcp microsoft-ds",
+          "flags": []
+        },
+        {
+          "source": "recon_summary",
+          "ref": "hosts[2].observations[0]",
+          "text": "SMB signing not required",
+          "flags": []
+        }
+      ],
+      "approved_by": "analyst-1",
+      "approved_at": "2026-11-07T16:05:00Z"
+    },
+    {
+      "rank": 4,
+      "finding_id": "F-003",
+      "title": "Expired TLS certificate on the intranet portal",
+      "title_flags": [],
+      "description": "The HTTPS service on web01 presents a certificate that expired on 2026-09-30. Users are trained to click through browser warnings, which makes interception harder to notice.",
+      "description_flags": [],
+      "category": "Cryptographic failures",
+      "cwe": "CWE-324",
+      "cve_ids": [],
+      "asset": {
+        "id": "A-01",
+        "ip": "10.10.20.5",
+        "hostname": "web01.lab.local",
+        "role": "Intranet web portal",
+        "business_owner": "IT Operations",
+        "criticality": "high",
+        "exposure": "internal",
+        "data_sensitivity": "confidential",
+        "data_types": [
+          "employee directory",
+          "single sign-on sessions"
+        ]
+      },
+      "port": 443,
+      "protocol": "tcp",
+      "service": "https",
+      "tier": "Medium",
+      "computed_tier": "Medium",
+      "base_score": 5.3,
+      "priority_score": 5.3,
+      "classification_confidence": "high",
+      "confidence_note": "Expiry date read from the certificate presented by the service.",
+      "exploit_maturity": "none",
+      "needs_more_info": [],
+      "escalation": null,
+      "rationale": [
+        {
+          "factor": "base_severity",
+          "effect": "base: Medium",
+          "detail": "CVSS 3.1 base score 5.3 falls in the Medium band.",
+          "evidence": [
+            "findings[2].cvss.base_score",
+            "findings[2].cvss.vector"
+          ]
+        },
+        {
+          "factor": "evidence",
+          "effect": "cited",
+          "detail": "Supported by 2 evidence item(s): recon_summary hosts[0].open_ports[2], recon_summary hosts[0].observations[1].",
+          "evidence": [
+            "findings[2].evidence[0]",
+            "findings[2].evidence[1]"
+          ]
+        },
+        {
+          "factor": "classification_confidence",
+          "effect": "no change",
+          "detail": "Classification confidence is high.",
+          "evidence": [
+            "findings[2].classification_confidence"
+          ]
+        }
+      ],
+      "business_impact": {
+        "level": "significant",
+        "impact_types": [
+          "integrity"
+        ],
+        "summary": "An attacker who uses this weakness could change data or traffic on the Intranet web portal (web01.lab.local). IT Operations relies on this system, which holds employee directory and single sign-on sessions. The data is confidential to the business, so exposure would hurt trust and could help further attacks."
+      },
+      "evidence": [
+        {
+          "source": "recon_summary",
+          "ref": "hosts[0].open_ports[2]",
+          "text": "443/tcp https nginx 1.18.0",
+          "flags": []
+        },
+        {
+          "source": "recon_summary",
+          "ref": "hosts[0].observations[1]",
+          "text": "TLS certificate expired on 2026-09-30",
+          "flags": []
+        }
+      ],
+      "approved_by": "analyst-2",
+      "approved_at": "2026-11-07T16:10:00Z"
+    },
+    {
+      "rank": 5,
+      "finding_id": "F-010",
+      "title": "Directory listing enabled on the intranet portal backup path",
+      "title_flags": [],
+      "description": "Text withheld: it contains instruction-like content. Review the source at the evidence path.",
+      "description_flags": [
+        "possible_prompt_injection"
+      ],
+      "category": "Security misconfiguration",
+      "cwe": "CWE-548",
+      "cve_ids": [],
+      "asset": {
+        "id": "A-01",
+        "ip": "10.10.20.5",
+        "hostname": "web01.lab.local",
+        "role": "Intranet web portal",
+        "business_owner": "IT Operations",
+        "criticality": "high",
+        "exposure": "internal",
+        "data_sensitivity": "confidential",
+        "data_types": [
+          "employee directory",
+          "single sign-on sessions"
+        ]
+      },
+      "port": 443,
+      "protocol": "tcp",
+      "service": "https",
+      "tier": "Medium",
+      "computed_tier": "Medium",
+      "base_score": 5.3,
+      "priority_score": 5.3,
+      "classification_confidence": "medium",
+      "confidence_note": "Index observed during manual verification; file contents not opened.",
+      "exploit_maturity": "none",
+      "needs_more_info": [],
+      "escalation": null,
+      "rationale": [
+        {
+          "factor": "base_severity",
+          "effect": "base: Medium",
+          "detail": "CVSS 3.1 base score 5.3 falls in the Medium band.",
+          "evidence": [
+            "findings[9].cvss.base_score",
+            "findings[9].cvss.vector"
+          ]
+        },
+        {
+          "factor": "evidence",
+          "effect": "cited",
+          "detail": "Supported by 1 evidence item(s): analyst_note MV-03.",
+          "evidence": [
+            "findings[9].evidence[0]"
+          ]
+        },
+        {
+          "factor": "classification_confidence",
+          "effect": "no change",
+          "detail": "Classification confidence is medium.",
+          "evidence": [
+            "findings[9].classification_confidence"
+          ]
+        }
+      ],
+      "business_impact": {
+        "level": "significant",
+        "impact_types": [
+          "confidentiality"
+        ],
+        "summary": "An attacker who uses this weakness could read data it should not see on the Intranet web portal (web01.lab.local). IT Operations relies on this system, which holds employee directory and single sign-on sessions. The data is confidential to the business, so exposure would hurt trust and could help further attacks."
+      },
+      "evidence": [
+        {
+          "source": "analyst_note",
+          "ref": "MV-03",
+          "text": "GET /backup/ returned an auto-generated index of 4 archive files.",
+          "flags": []
+        }
+      ],
+      "approved_by": "analyst-2",
+      "approved_at": "2026-11-07T16:50:00Z"
+    },
+    {
+      "rank": 6,
+      "finding_id": "F-006",
+      "title": "Printer responds on the network with no open services",
+      "title_flags": [],
+      "description": "The printer answered ping but exposed no services in the scanned port range. Recorded for inventory completeness.",
+      "description_flags": [],
+      "category": "Informational",
+      "cwe": null,
+      "cve_ids": [],
+      "asset": {
+        "id": "A-04",
+        "ip": "10.10.20.44",
+        "hostname": "printer.lab.local",
+        "role": "Office printer",
+        "business_owner": "Facilities",
+        "criticality": "low",
+        "exposure": "internal",
+        "data_sensitivity": "internal",
+        "data_types": []
+      },
+      "port": null,
+      "protocol": null,
+      "service": null,
+      "tier": "Low",
+      "computed_tier": "Low",
+      "base_score": 0.0,
+      "priority_score": 0.0,
+      "classification_confidence": "high",
+      "confidence_note": null,
+      "exploit_maturity": "none",
+      "needs_more_info": [],
+      "escalation": null,
+      "rationale": [
+        {
+          "factor": "base_severity",
+          "effect": "base: Low",
+          "detail": "CVSS 3.1 base score 0.0 falls in the Low band.",
+          "evidence": [
+            "findings[5].cvss.base_score",
+            "findings[5].cvss.vector"
+          ]
+        },
+        {
+          "factor": "low_value_asset",
+          "effect": "-1 tier",
+          "detail": "The asset is rated low criticality and holds no confidential or regulated data.",
+          "evidence": [
+            "assets[3].criticality",
+            "assets[3].data_sensitivity"
+          ]
+        },
+        {
+          "factor": "evidence",
+          "effect": "cited",
+          "detail": "Supported by 1 evidence item(s): recon_summary hosts[3].observations[0].",
+          "evidence": [
+            "findings[5].evidence[0]"
+          ]
+        },
+        {
+          "factor": "classification_confidence",
+          "effect": "no change",
+          "detail": "Classification confidence is high.",
+          "evidence": [
+            "findings[5].classification_confidence"
+          ]
+        }
+      ],
+      "business_impact": {
+        "level": "moderate",
+        "impact_types": [],
+        "summary": "This item records the Office printer (printer.lab.local) and has no direct security impact. Facilities relies on this system. The data is internal only, so direct harm from exposure is limited."
+      },
+      "evidence": [
+        {
+          "source": "recon_summary",
+          "ref": "hosts[3].observations[0]",
+          "text": "Host responded to ping but no ports were open in the scanned range",
+          "flags": []
+        }
+      ],
+      "approved_by": "analyst-2",
+      "approved_at": "2026-11-07T16:33:00Z"
+    },
+    {
+      "rank": 7,
+      "finding_id": "F-004",
+      "title": "Remote Desktop on the file server may be reachable from the internet",
+      "title_flags": [],
+      "description": "Port 3389 is open on the file server. The firewall export suggests a NAT rule for vendor access, but external reachability was not confirmed from outside the network.",
+      "description_flags": [],
+      "category": "Security misconfiguration",
+      "cwe": "CWE-668",
+      "cve_ids": [],
+      "asset": {
+        "id": "A-03",
+        "ip": "10.10.20.30",
+        "hostname": null,
+        "role": "Windows file server and vendor jump host",
+        "business_owner": "Finance",
+        "criticality": "high",
+        "exposure": "internet",
+        "data_sensitivity": "confidential",
+        "data_types": [
+          "finance shared drives"
+        ]
+      },
+      "port": 3389,
+      "protocol": "tcp",
+      "service": "ms-wbt-server",
+      "tier": "Needs more info",
+      "computed_tier": "Critical",
+      "base_score": 8.1,
+      "priority_score": 9.1,
+      "classification_confidence": "low",
+      "confidence_note": "Internet exposure inferred from a firewall export, not observed. Needs an external reachability check.",
+      "exploit_maturity": "unknown",
+      "needs_more_info": [
+        "Classification confidence is low and no reviewer stated a reason to rank it. Classifier note: Internet exposure inferred from a firewall export, not observed. Needs an external reachability check."
+      ],
+      "escalation": null,
+      "rationale": [
+        {
+          "factor": "base_severity",
+          "effect": "base: High",
+          "detail": "CVSS 3.1 base score 8.1 falls in the High band.",
+          "evidence": [
+            "findings[3].cvss.base_score",
+            "findings[3].cvss.vector"
+          ]
+        },
+        {
+          "factor": "internet_exposed_important_asset",
+          "effect": "+1 tier",
+          "detail": "The asset is reachable from the internet and rated high criticality, so the pool of likely attackers is much larger.",
+          "evidence": [
+            "assets[2].exposure",
+            "assets[2].criticality"
+          ]
+        },
+        {
+          "factor": "evidence",
+          "effect": "cited",
+          "detail": "Supported by 2 evidence item(s): recon_summary hosts[2].open_ports[1], analyst_note MV-02.",
+          "evidence": [
+            "findings[3].evidence[0]",
+            "findings[3].evidence[1]"
+          ]
+        },
+        {
+          "factor": "classification_confidence",
+          "effect": "gate: Needs more info",
+          "detail": "Classification confidence is low and no escalation reason was recorded.",
+          "evidence": [
+            "findings[3].classification_confidence",
+            "findings[3].approval.escalation_reason"
+          ]
+        }
+      ],
+      "business_impact": {
+        "level": "significant",
+        "impact_types": [
+          "confidentiality",
+          "integrity",
+          "availability"
+        ],
+        "summary": "An attacker who uses this weakness could read data it should not see, change data or traffic, or disrupt the service on the Windows file server and vendor jump host (10.10.20.30). Finance relies on this system, which holds finance shared drives. The data is confidential to the business, so exposure would hurt trust and could help further attacks. The system is reachable from the internet."
+      },
+      "evidence": [
+        {
+          "source": "recon_summary",
+          "ref": "hosts[2].open_ports[1]",
+          "text": "3389/tcp ms-wbt-server",
+          "flags": []
+        },
+        {
+          "source": "analyst_note",
+          "ref": "MV-02",
+          "text": "Firewall export lists a NAT rule to 10.10.20.30:3389 labelled vendor access.",
+          "flags": []
+        }
+      ],
+      "approved_by": "analyst-2",
+      "approved_at": "2026-11-07T16:20:00Z"
+    },
+    {
+      "rank": 8,
+      "finding_id": "F-007",
+      "title": "OpenSSH version on the intranet portal is in a range with known remote flaws",
+      "title_flags": [],
+      "description": "web01 reports OpenSSH 8.9p1. Upstream versions in this range were affected by CVE-2024-6387, but Linux distributions often backport fixes without changing the version string.",
+      "description_flags": [],
+      "category": "Vulnerable and outdated components",
+      "cwe": "CWE-364",
+      "cve_ids": [
+        "CVE-2024-6387"
+      ],
+      "asset": {
+        "id": "A-01",
+        "ip": "10.10.20.5",
+        "hostname": "web01.lab.local",
+        "role": "Intranet web portal",
+        "business_owner": "IT Operations",
+        "criticality": "high",
+        "exposure": "internal",
+        "data_sensitivity": "confidential",
+        "data_types": [
+          "employee directory",
+          "single sign-on sessions"
+        ]
+      },
+      "port": 22,
+      "protocol": "tcp",
+      "service": "ssh",
+      "tier": "Needs more info",
+      "computed_tier": null,
+      "base_score": null,
+      "priority_score": null,
+      "classification_confidence": "medium",
+      "confidence_note": "Package patch level unknown, so the classifier did not assign a score.",
+      "exploit_maturity": "unknown",
+      "needs_more_info": [
+        "No CVSS base score was assigned, so technical severity cannot be graded."
+      ],
+      "escalation": null,
+      "rationale": [
+        {
+          "factor": "base_severity",
+          "effect": "gate: Needs more info",
+          "detail": "No CVSS base score was provided by classification.",
+          "evidence": [
+            "findings[6].cvss"
+          ]
+        },
+        {
+          "factor": "evidence",
+          "effect": "cited",
+          "detail": "Supported by 1 evidence item(s): recon_summary hosts[0].open_ports[0].",
+          "evidence": [
+            "findings[6].evidence[0]"
+          ]
+        },
+        {
+          "factor": "classification_confidence",
+          "effect": "no change",
+          "detail": "Classification confidence is medium.",
+          "evidence": [
+            "findings[6].classification_confidence"
+          ]
+        }
+      ],
+      "business_impact": {
+        "level": "significant",
+        "impact_types": [],
+        "summary": "Impact on the Intranet web portal (web01.lab.local) cannot be stated until the finding is scored. IT Operations relies on this system, which holds employee directory and single sign-on sessions. The data is confidential to the business, so exposure would hurt trust and could help further attacks."
+      },
+      "evidence": [
+        {
+          "source": "recon_summary",
+          "ref": "hosts[0].open_ports[0]",
+          "text": "22/tcp ssh OpenSSH 8.9p1",
+          "flags": []
+        }
+      ],
+      "approved_by": "analyst-1",
+      "approved_at": "2026-11-07T16:40:00Z"
+    }
+  ],
+  "excluded": [
+    {
+      "finding_id": "F-008",
+      "status": "rejected",
+      "reason": "Rejected at the human approval gate."
+    },
+    {
+      "finding_id": "F-009",
+      "status": "pending",
+      "reason": "Awaiting a decision at the human approval gate."
+    }
+  ]
+}

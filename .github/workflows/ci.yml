@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - name: Unit, contract, and tamper tests (no Docker)
+        run: pytest -m "not docker"
+
+  agent-containers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RUN_ID: run-20261130T120000Z-0000c1c1
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+      - run: docker compose build
+      - name: Prioritizer in its own container (no network, one writable mount)
+        run: |
+          mkdir -p workspaces/$RUN_ID/prioritizer/in workspaces/$RUN_ID/prioritizer/out
+          cp data/findings/approved_findings_01.json workspaces/$RUN_ID/prioritizer/in/
+          chmod -R 777 workspaces
+          docker compose run --rm prioritizer
+      - name: Reporter in its own container, given only the prioritized file
+        run: |
+          mkdir -p workspaces/$RUN_ID/reporter/in workspaces/$RUN_ID/reporter/out
+          cp workspaces/$RUN_ID/prioritizer/out/prioritized_findings.json workspaces/$RUN_ID/reporter/in/
+          chmod -R 777 workspaces
+          docker compose run --rm reporter
+      - name: The report is a DRAFT
+        run: |
+          head -1 workspaces/$RUN_ID/reporter/out/DRAFT_report.md | grep -q "report-status: DRAFT"
+          grep -q "DRAFT. Not reviewed. Not for distribution." workspaces/$RUN_ID/reporter/out/DRAFT_report.md
+
+  sandbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - name: Sandbox blocks egress, kill switch removes it
+        run: pytest -m docker -v

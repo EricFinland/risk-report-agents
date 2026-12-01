@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "riskreport"
+version = "0.1.0"
+description = "Risk prioritization and reporting agents, sandbox hardening, and kill switch for the synthetic pentest pipeline."
+requires-python = ">=3.11"
+# Keep in sync with requirements.txt.
+dependencies = [
+  "pydantic>=2.7",
+  "python-dotenv>=1.0",
+  "jsonschema>=4.21",
+  "langgraph>=1.0",
+]
+
+[project.scripts]
+riskreport = "riskreport.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = [
+  "docker: needs a running Docker daemon (skipped when none is available)",
+]
+filterwarnings = [
+  "ignore:'asyncio.iscoroutinefunction' is deprecated:DeprecationWarning:langsmith",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

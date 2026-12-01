@@ -1,0 +1,509 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Approved findings (input contract)",
+  "$defs": {
+    "Approval": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "approved",
+            "rejected",
+            "pending"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "approver": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Approver"
+        },
+        "decided_at": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decided At"
+        },
+        "comment": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Comment"
+        },
+        "escalation_reason": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Escalation Reason"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "Approval",
+      "type": "object"
+    },
+    "Asset": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "ip": {
+          "title": "Ip",
+          "type": "string"
+        },
+        "hostname": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hostname"
+        },
+        "role": {
+          "maxLength": 256,
+          "title": "Role",
+          "type": "string"
+        },
+        "business_owner": {
+          "maxLength": 256,
+          "title": "Business Owner",
+          "type": "string"
+        },
+        "criticality": {
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low"
+          ],
+          "title": "Criticality",
+          "type": "string"
+        },
+        "exposure": {
+          "enum": [
+            "internet",
+            "internal",
+            "isolated"
+          ],
+          "title": "Exposure",
+          "type": "string"
+        },
+        "data_sensitivity": {
+          "enum": [
+            "regulated",
+            "confidential",
+            "internal",
+            "public"
+          ],
+          "title": "Data Sensitivity",
+          "type": "string"
+        },
+        "data_types": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Data Types",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "ip",
+        "role",
+        "business_owner",
+        "criticality",
+        "exposure",
+        "data_sensitivity"
+      ],
+      "title": "Asset",
+      "type": "object"
+    },
+    "Cvss": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": "3.1",
+          "title": "Version",
+          "type": "string"
+        },
+        "base_score": {
+          "maximum": 10.0,
+          "minimum": 0.0,
+          "title": "Base Score",
+          "type": "number"
+        },
+        "vector": {
+          "maxLength": 256,
+          "title": "Vector",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "base_score",
+        "vector"
+      ],
+      "title": "Cvss",
+      "type": "object"
+    },
+    "Engagement": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 256,
+          "title": "Name",
+          "type": "string"
+        },
+        "client": {
+          "maxLength": 256,
+          "title": "Client",
+          "type": "string"
+        },
+        "window_start": {
+          "maxLength": 32,
+          "title": "Window Start",
+          "type": "string"
+        },
+        "window_end": {
+          "maxLength": 32,
+          "title": "Window End",
+          "type": "string"
+        },
+        "in_scope": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 256,
+          "title": "In Scope",
+          "type": "array"
+        },
+        "out_of_scope": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 256,
+          "title": "Out Of Scope",
+          "type": "array"
+        },
+        "rules_of_engagement": {
+          "maxLength": 2000,
+          "title": "Rules Of Engagement",
+          "type": "string"
+        },
+        "data_classification": {
+          "const": "synthetic",
+          "title": "Data Classification",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "client",
+        "window_start",
+        "window_end",
+        "in_scope",
+        "rules_of_engagement",
+        "data_classification"
+      ],
+      "title": "Engagement",
+      "type": "object"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "enum": [
+            "recon_summary",
+            "analyst_note",
+            "classification"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "ref": {
+          "title": "Ref",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 2000,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "ref",
+        "text"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "Finding": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 256,
+          "title": "Title",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 2000,
+          "title": "Description",
+          "type": "string"
+        },
+        "category": {
+          "maxLength": 256,
+          "title": "Category",
+          "type": "string"
+        },
+        "cwe": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cwe"
+        },
+        "asset_id": {
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "port": {
+          "anyOf": [
+            {
+              "maximum": 65535,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Port"
+        },
+        "protocol": {
+          "anyOf": [
+            {
+              "enum": [
+                "tcp",
+                "udp"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Protocol"
+        },
+        "service": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Service"
+        },
+        "cvss": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cvss"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cve_ids": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Cve Ids",
+          "type": "array"
+        },
+        "classification_confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "title": "Classification Confidence",
+          "type": "string"
+        },
+        "confidence_note": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence Note"
+        },
+        "exploit_maturity": {
+          "enum": [
+            "active",
+            "poc",
+            "none",
+            "unknown"
+          ],
+          "title": "Exploit Maturity",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "maxItems": 64,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "approval": {
+          "$ref": "#/$defs/Approval"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "category",
+        "asset_id",
+        "cvss",
+        "classification_confidence",
+        "exploit_maturity",
+        "evidence",
+        "approval"
+      ],
+      "title": "Finding",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "recon_summary": {
+          "maxLength": 256,
+          "title": "Recon Summary",
+          "type": "string"
+        },
+        "scan_id": {
+          "maxLength": 256,
+          "title": "Scan Id",
+          "type": "string"
+        },
+        "classification_run_id": {
+          "maxLength": 256,
+          "title": "Classification Run Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "recon_summary",
+        "scan_id",
+        "classification_run_id"
+      ],
+      "title": "Source",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "engagement": {
+      "$ref": "#/$defs/Engagement"
+    },
+    "source": {
+      "$ref": "#/$defs/Source"
+    },
+    "assets": {
+      "items": {
+        "$ref": "#/$defs/Asset"
+      },
+      "maxItems": 4096,
+      "title": "Assets",
+      "type": "array"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/Finding"
+      },
+      "maxItems": 4096,
+      "title": "Findings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "engagement",
+    "source",
+    "assets",
+    "findings"
+  ],
+  "type": "object"
+}

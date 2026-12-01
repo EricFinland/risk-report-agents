@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+# Run outputs and per-run agent workspaces are never committed.
+output/*
+!output/.gitkeep
+workspaces/*
+!workspaces/.gitkeep
+# The committed deliverable lives in reports/.

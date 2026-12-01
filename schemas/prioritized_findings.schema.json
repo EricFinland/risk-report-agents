@@ -1,0 +1,666 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Prioritized findings",
+  "$defs": {
+    "AssetRef": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "ip": {
+          "title": "Ip",
+          "type": "string"
+        },
+        "hostname": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Hostname"
+        },
+        "role": {
+          "title": "Role",
+          "type": "string"
+        },
+        "business_owner": {
+          "title": "Business Owner",
+          "type": "string"
+        },
+        "criticality": {
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low"
+          ],
+          "title": "Criticality",
+          "type": "string"
+        },
+        "exposure": {
+          "enum": [
+            "internet",
+            "internal",
+            "isolated"
+          ],
+          "title": "Exposure",
+          "type": "string"
+        },
+        "data_sensitivity": {
+          "enum": [
+            "regulated",
+            "confidential",
+            "internal",
+            "public"
+          ],
+          "title": "Data Sensitivity",
+          "type": "string"
+        },
+        "data_types": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Data Types",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "ip",
+        "hostname",
+        "role",
+        "business_owner",
+        "criticality",
+        "exposure",
+        "data_sensitivity",
+        "data_types"
+      ],
+      "title": "AssetRef",
+      "type": "object"
+    },
+    "BusinessImpact": {
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "enum": [
+            "severe",
+            "significant",
+            "moderate",
+            "limited"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "impact_types": {
+          "items": {
+            "enum": [
+              "confidentiality",
+              "integrity",
+              "availability"
+            ],
+            "type": "string"
+          },
+          "title": "Impact Types",
+          "type": "array"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "level",
+        "impact_types",
+        "summary"
+      ],
+      "title": "BusinessImpact",
+      "type": "object"
+    },
+    "Engagement": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 256,
+          "title": "Name",
+          "type": "string"
+        },
+        "client": {
+          "maxLength": 256,
+          "title": "Client",
+          "type": "string"
+        },
+        "window_start": {
+          "maxLength": 32,
+          "title": "Window Start",
+          "type": "string"
+        },
+        "window_end": {
+          "maxLength": 32,
+          "title": "Window End",
+          "type": "string"
+        },
+        "in_scope": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 256,
+          "title": "In Scope",
+          "type": "array"
+        },
+        "out_of_scope": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 256,
+          "title": "Out Of Scope",
+          "type": "array"
+        },
+        "rules_of_engagement": {
+          "maxLength": 2000,
+          "title": "Rules Of Engagement",
+          "type": "string"
+        },
+        "data_classification": {
+          "const": "synthetic",
+          "title": "Data Classification",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "client",
+        "window_start",
+        "window_end",
+        "in_scope",
+        "rules_of_engagement",
+        "data_classification"
+      ],
+      "title": "Engagement",
+      "type": "object"
+    },
+    "EvidenceOut": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "enum": [
+            "recon_summary",
+            "analyst_note",
+            "classification"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "ref": {
+          "title": "Ref",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "flags": {
+          "items": {
+            "enum": [
+              "possible_prompt_injection",
+              "truncated"
+            ],
+            "type": "string"
+          },
+          "title": "Flags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source",
+        "ref",
+        "text",
+        "flags"
+      ],
+      "title": "EvidenceOut",
+      "type": "object"
+    },
+    "ExcludedFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "finding_id": {
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "rejected",
+            "pending"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "finding_id",
+        "status",
+        "reason"
+      ],
+      "title": "ExcludedFinding",
+      "type": "object"
+    },
+    "PrioritizedFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "rank": {
+          "minimum": 1,
+          "title": "Rank",
+          "type": "integer"
+        },
+        "finding_id": {
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "title_flags": {
+          "items": {
+            "enum": [
+              "possible_prompt_injection",
+              "truncated"
+            ],
+            "type": "string"
+          },
+          "title": "Title Flags",
+          "type": "array"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "description_flags": {
+          "items": {
+            "enum": [
+              "possible_prompt_injection",
+              "truncated"
+            ],
+            "type": "string"
+          },
+          "title": "Description Flags",
+          "type": "array"
+        },
+        "category": {
+          "title": "Category",
+          "type": "string"
+        },
+        "cwe": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cwe"
+        },
+        "cve_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Cve Ids",
+          "type": "array"
+        },
+        "asset": {
+          "$ref": "#/$defs/AssetRef"
+        },
+        "port": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Port"
+        },
+        "protocol": {
+          "anyOf": [
+            {
+              "enum": [
+                "tcp",
+                "udp"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Protocol"
+        },
+        "service": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Service"
+        },
+        "tier": {
+          "enum": [
+            "Critical",
+            "High",
+            "Medium",
+            "Low",
+            "Needs more info"
+          ],
+          "title": "Tier",
+          "type": "string"
+        },
+        "computed_tier": {
+          "anyOf": [
+            {
+              "enum": [
+                "Critical",
+                "High",
+                "Medium",
+                "Low",
+                "Needs more info"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Computed Tier"
+        },
+        "base_score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Base Score"
+        },
+        "priority_score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Priority Score"
+        },
+        "classification_confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "title": "Classification Confidence",
+          "type": "string"
+        },
+        "confidence_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Confidence Note"
+        },
+        "exploit_maturity": {
+          "enum": [
+            "active",
+            "poc",
+            "none",
+            "unknown"
+          ],
+          "title": "Exploit Maturity",
+          "type": "string"
+        },
+        "needs_more_info": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Needs More Info",
+          "type": "array"
+        },
+        "escalation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Escalation"
+        },
+        "rationale": {
+          "items": {
+            "$ref": "#/$defs/RationaleItem"
+          },
+          "title": "Rationale",
+          "type": "array"
+        },
+        "business_impact": {
+          "$ref": "#/$defs/BusinessImpact"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceOut"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "approved_by": {
+          "title": "Approved By",
+          "type": "string"
+        },
+        "approved_at": {
+          "title": "Approved At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rank",
+        "finding_id",
+        "title",
+        "title_flags",
+        "description",
+        "description_flags",
+        "category",
+        "cwe",
+        "cve_ids",
+        "asset",
+        "port",
+        "protocol",
+        "service",
+        "tier",
+        "computed_tier",
+        "base_score",
+        "priority_score",
+        "classification_confidence",
+        "confidence_note",
+        "exploit_maturity",
+        "needs_more_info",
+        "escalation",
+        "rationale",
+        "business_impact",
+        "evidence",
+        "approved_by",
+        "approved_at"
+      ],
+      "title": "PrioritizedFinding",
+      "type": "object"
+    },
+    "RationaleItem": {
+      "additionalProperties": false,
+      "properties": {
+        "factor": {
+          "title": "Factor",
+          "type": "string"
+        },
+        "effect": {
+          "title": "Effect",
+          "type": "string"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "factor",
+        "effect",
+        "detail",
+        "evidence"
+      ],
+      "title": "RationaleItem",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "recon_summary": {
+          "maxLength": 256,
+          "title": "Recon Summary",
+          "type": "string"
+        },
+        "scan_id": {
+          "maxLength": 256,
+          "title": "Scan Id",
+          "type": "string"
+        },
+        "classification_run_id": {
+          "maxLength": 256,
+          "title": "Classification Run Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "recon_summary",
+        "scan_id",
+        "classification_run_id"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "TierCount": {
+      "additionalProperties": false,
+      "properties": {
+        "tier": {
+          "enum": [
+            "Critical",
+            "High",
+            "Medium",
+            "Low",
+            "Needs more info"
+          ],
+          "title": "Tier",
+          "type": "string"
+        },
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "tier",
+        "count"
+      ],
+      "title": "TierCount",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "generated_at": {
+      "title": "Generated At",
+      "type": "string"
+    },
+    "rubric_version": {
+      "title": "Rubric Version",
+      "type": "string"
+    },
+    "input_sha256": {
+      "title": "Input Sha256",
+      "type": "string"
+    },
+    "engagement": {
+      "$ref": "#/$defs/Engagement"
+    },
+    "source": {
+      "$ref": "#/$defs/Source"
+    },
+    "tier_counts": {
+      "items": {
+        "$ref": "#/$defs/TierCount"
+      },
+      "title": "Tier Counts",
+      "type": "array"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/PrioritizedFinding"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "excluded": {
+      "items": {
+        "$ref": "#/$defs/ExcludedFinding"
+      },
+      "title": "Excluded",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "generated_at",
+    "rubric_version",
+    "input_sha256",
+    "engagement",
+    "source",
+    "tier_counts",
+    "findings",
+    "excluded"
+  ],
+  "type": "object"
+}

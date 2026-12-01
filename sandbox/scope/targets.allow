@@ -1,0 +1,4 @@
+# Approved targets for this engagement, one IPv4 address or CIDR (/24 or smaller) per line.
+# netguard refuses entries in cloud metadata, loopback, link-local, or reserved ranges,
+# and anything broader than /24. Everything not listed here is unreachable from the sandbox.
+10.66.0.20

@@ -1,0 +1,5 @@
+# Runtime dependencies for the prioritization and reporting agents.
+pydantic>=2.7
+python-dotenv>=1.0
+jsonschema>=4.21
+langgraph>=1.0           # orchestration graph (prioritize -> report)

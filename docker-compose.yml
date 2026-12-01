@@ -1,0 +1,54 @@
+# Each agent runs in its own container with no network, no capabilities, a
+# read-only root filesystem, and exactly one writable mount: its own workspace
+# for the current run. RISKREPORT_AGENT_CONTEXT=1 (set in the image) means
+# neither container can sign off a report.
+#
+#   RUN_ID=run-20261130T120000Z-0123abcd
+#   mkdir -p workspaces/$RUN_ID/prioritizer/in workspaces/$RUN_ID/prioritizer/out
+#   cp data/findings/approved_findings_01.json workspaces/$RUN_ID/prioritizer/in/
+#   RUN_ID=$RUN_ID docker compose run --rm prioritizer
+#   mkdir -p workspaces/$RUN_ID/reporter/in workspaces/$RUN_ID/reporter/out
+#   cp workspaces/$RUN_ID/prioritizer/out/prioritized_findings.json workspaces/$RUN_ID/reporter/in/
+#   RUN_ID=$RUN_ID docker compose run --rm reporter
+#
+# `riskreport run` does the same in-process with the same workspace rules.
+# The tool-execution sandbox is separate: see sandbox/compose.yml.
+
+x-agent: &agent
+  build: .
+  image: riskreport:local
+  user: "${AGENT_UID:-10001}:${AGENT_GID:-10001}"
+  network_mode: none
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 64
+  mem_limit: 256m
+  tmpfs: ["/tmp:size=16m,noexec,nosuid,nodev"]
+  labels:
+    riskreport.session: ${RUN_ID:?set RUN_ID}
+
+services:
+  prioritizer:
+    <<: *agent
+    volumes:
+      - ./workspaces/${RUN_ID}/prioritizer:/workspace
+    command:
+      - prioritize
+      - --input
+      - /workspace/in/approved_findings_01.json
+      - --output
+      - /workspace/out/prioritized_findings.json
+
+  reporter:
+    <<: *agent
+    volumes:
+      - ./workspaces/${RUN_ID}/reporter:/workspace
+    command:
+      - report
+      - --input
+      - /workspace/in/prioritized_findings.json
+      - --output
+      - /workspace/out/DRAFT_report.md
+      - --report-id
+      - RPT-${RUN_ID}
