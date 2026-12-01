@@ -133,7 +133,7 @@ def hero(c):
             f'<circle cx="{sx}" cy="{sy}" r="4.5" fill="{c["muted"]}" '
             f'opacity="{0.3 if faded else 0.95}"/>'
         )
-    for fid, (tx, ty, tier) in slots.items():
+    for tx, ty, tier in slots.values():
         color = tier_color(c, tier)
         if color:
             b.append(f'<circle cx="{tx}" cy="{ty}" r="7.5" fill="{color}"/>')
