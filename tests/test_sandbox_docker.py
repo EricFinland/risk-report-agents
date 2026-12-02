@@ -10,7 +10,7 @@ import time
 
 import pytest
 
-from riskreport import killswitch, sandbox
+from riskreport import gate2, killswitch, sandbox
 from riskreport.workspace import leftovers
 
 
@@ -41,6 +41,18 @@ def _labelled() -> list[str]:
 
 
 def test_sandbox_blocks_egress_and_the_kill_switch_stops_it(settings):
+    # Gate 2: the sandbox does not start until a person approves it.
+    with pytest.raises(gate2.Gate2Pending) as paused:
+        sandbox.up(settings)
+    assert _labelled() == []
+    gate2.decide(
+        settings,
+        paused.value.request_id,
+        action="approve",
+        reviewer="CI Reviewer",
+        reason="Live egress test against the lab target only.",
+        reviewed=True,
+    )
     session = sandbox.up(settings)
     try:
         report = sandbox.verify(settings, session.session_id)

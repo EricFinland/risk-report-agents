@@ -14,6 +14,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from riskreport import gate2
 from riskreport.audit import append_audit_event
 from riskreport.config import Settings
 from riskreport.killswitch import (
@@ -80,10 +81,13 @@ def _active(settings: Settings) -> list[dict]:
 
 
 def up(settings: Settings, *, runner: Runner | None = None) -> Session:
-    """Start a fresh sandbox session with an empty executor workspace."""
+    """Start a fresh sandbox session with an empty executor workspace (needs gate 2 approval)."""
     check_not_killed(settings.state_dir, "sandbox up")
     if _active(settings):
         raise SandboxError("a sandbox session is already running; stop it first")
+    # Gate 2: a person must approve this high-risk operation. Raises Gate2Pending
+    # (nothing started) until there is an unused, valid approval.
+    approval = gate2.require_approval(settings, "sandbox_up")
     session_id = new_run_id()
     ws = create(settings.workspace_root, session_id, "executor")
     base, env = _compose(session_id, ws.root)
@@ -92,7 +96,12 @@ def up(settings: Settings, *, runner: Runner | None = None) -> Session:
     result = run([*base, "up", "-d", "--build", "--wait"])
     append_audit_event(
         settings.audit_log_path,
-        {"event": "sandbox_up", "session": session_id, "returncode": result.returncode},
+        {
+            "event": "sandbox_up",
+            "session": session_id,
+            "returncode": result.returncode,
+            "gate2_request": approval["request_id"],
+        },
     )
     if result.returncode != 0:
         down(settings, session_id, runner=runner)

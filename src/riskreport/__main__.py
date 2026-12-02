@@ -8,6 +8,9 @@ riskreport kill [--session ID]          # the kill switch
 riskreport kill --reset --operator NAME # allow new sessions again
 riskreport clean                        # clear leftover workspaces
 riskreport sandbox up | verify | down | status
+riskreport gate2 list | show ID          # gate 2: high-risk operations awaiting a person
+riskreport gate2 approve ID --reviewer NAME --reason TEXT --i-have-reviewed
+riskreport gate2 reject ID --reviewer NAME --reason TEXT
 """
 
 from __future__ import annotations
@@ -17,7 +20,7 @@ import json
 import sys
 from pathlib import Path
 
-from riskreport import killswitch, sandbox
+from riskreport import gate2, killswitch, sandbox
 from riskreport.audit import append_audit_event
 from riskreport.config import load_settings
 from riskreport.killswitch import SessionKilled
@@ -34,6 +37,8 @@ EXIT_CONFIG = 4
 EXIT_KILLED = 5
 EXIT_SIGNOFF = 6
 EXIT_SANDBOX = 7
+EXIT_GATE_PENDING = 8
+EXIT_GATE_REFUSED = 9
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -68,6 +73,18 @@ def _parser() -> argparse.ArgumentParser:
     p = sub.add_parser("sandbox", help="hardened Docker sandbox")
     p.add_argument("action", choices=["up", "verify", "down", "status"])
     p.add_argument("--session", default=None)
+
+    p = sub.add_parser("gate2", help="gate 2: approve or reject a high-risk operation")
+    p.add_argument("action", choices=["list", "show", "approve", "reject"])
+    p.add_argument("request_id", nargs="?", default=None)
+    p.add_argument("--reviewer", default="")
+    p.add_argument("--reason", default="")
+    p.add_argument(
+        "--i-have-reviewed",
+        dest="reviewed",
+        action="store_true",
+        help="confirm you read the operation, its targets, and the reason",
+    )
     return parser
 
 
@@ -156,6 +173,33 @@ def main(argv: list[str] | None = None) -> int:
             print(f"cleared {len(removed)} workspace(s)")
             return EXIT_OK
 
+        if args.command == "gate2":
+            if args.action == "list":
+                found = gate2.list_requests(settings)
+                for record in found:
+                    print(f"{record['request_id']}  {record['status']:<8}  {record['operation']}")
+                if not found:
+                    print("no gate 2 requests")
+                return EXIT_OK
+            if not args.request_id:
+                _err(f"gate2 {args.action} needs a request id (see `riskreport gate2 list`)")
+                return EXIT_CONFIG
+            if args.action == "show":
+                print(gate2.describe(gate2.load(settings, args.request_id)))
+                return EXIT_OK
+            record = gate2.decide(
+                settings,
+                args.request_id,
+                action=args.action,
+                reviewer=args.reviewer,
+                reason=args.reason,
+                reviewed=args.reviewed,
+            )
+            print(gate2.describe(record))
+            if record["status"] == "approved":
+                print(f"approved for one use within {gate2.APPROVAL_TTL}; run the operation again")
+            return EXIT_OK
+
         if args.command == "sandbox":
             if args.action == "up":
                 session = sandbox.up(settings)
@@ -179,6 +223,18 @@ def main(argv: list[str] | None = None) -> int:
     except SessionKilled as exc:
         _err(str(exc))
         return EXIT_KILLED
+    except gate2.Gate2Pending as exc:
+        print(f"Paused at gate 2: {exc}. Nothing was started.", file=sys.stderr)
+        print(gate2.describe(gate2.load(settings, exc.request_id)), file=sys.stderr)
+        print(
+            f"A person must run: riskreport gate2 approve {exc.request_id} --reviewer NAME "
+            '--reason "..." --i-have-reviewed   (or reject), then run the command again.',
+            file=sys.stderr,
+        )
+        return EXIT_GATE_PENDING
+    except gate2.Gate2Error as exc:
+        _err(f"gate 2: {exc}")
+        return EXIT_GATE_REFUSED
     except InputError as exc:
         _err(str(exc))
         return EXIT_INPUT
