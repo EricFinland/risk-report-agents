@@ -11,6 +11,9 @@ riskreport sandbox up | verify | down | status
 riskreport gate2 list | show ID          # gate 2: high-risk operations awaiting a person
 riskreport gate2 approve ID --reviewer NAME --reason TEXT --i-have-reviewed
 riskreport gate2 reject ID --reviewer NAME --reason TEXT
+riskreport gate3 status | show REPORT    # gate 3: final report sign-off
+riskreport gate3 approve REPORT --reviewer NAME --role ROLE --reason TEXT --i-have-reviewed
+riskreport gate3 reject REPORT --reviewer NAME --reason TEXT
 """
 
 from __future__ import annotations
@@ -20,7 +23,7 @@ import json
 import sys
 from pathlib import Path
 
-from riskreport import gate2, killswitch, sandbox
+from riskreport import gate2, gate3, killswitch, sandbox
 from riskreport.audit import append_audit_event
 from riskreport.config import load_settings
 from riskreport.killswitch import SessionKilled
@@ -39,6 +42,7 @@ EXIT_SIGNOFF = 6
 EXIT_SANDBOX = 7
 EXIT_GATE_PENDING = 8
 EXIT_GATE_REFUSED = 9
+EXIT_GATE3_REFUSED = 10
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -84,6 +88,19 @@ def _parser() -> argparse.ArgumentParser:
         dest="reviewed",
         action="store_true",
         help="confirm you read the operation, its targets, and the reason",
+    )
+
+    p = sub.add_parser("gate3", help="gate 3: sign off the final report, or send it back")
+    p.add_argument("action", choices=["status", "show", "approve", "reject"])
+    p.add_argument("report", type=Path, nargs="?", default=None)
+    p.add_argument("--reviewer", default="")
+    p.add_argument("--role", default="")
+    p.add_argument("--reason", default="")
+    p.add_argument(
+        "--i-have-reviewed",
+        dest="reviewed",
+        action="store_true",
+        help="confirm you reviewed every finding in the report",
     )
     return parser
 
@@ -200,6 +217,42 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"approved for one use within {gate2.APPROVAL_TTL}; run the operation again")
             return EXIT_OK
 
+        if args.command == "gate3":
+            if args.action == "status":
+                found = [args.report] if args.report else gate3.drafts(settings)
+                for draft in found:
+                    state = gate3.state_of(draft, settings.audit_log_path)
+                    print(f"{state.status:<9} {draft}")
+                if not found:
+                    print("no draft reports under " + str(settings.output_dir))
+                return EXIT_OK
+            if args.report is None:
+                _err(f"gate3 {args.action} needs a report path (see `riskreport gate3 status`)")
+                return EXIT_CONFIG
+            if args.action == "show":
+                print(gate3.describe(args.report, settings.audit_log_path))
+                return EXIT_OK
+            if args.action == "reject":
+                gate3.reject(
+                    args.report,
+                    reviewer=args.reviewer,
+                    reason=args.reason,
+                    audit_log_path=settings.audit_log_path,
+                )
+                print(f"rejected: {args.report} stays DRAFT and cannot be signed")
+                return EXIT_OK
+            res = gate3.approve(
+                args.report,
+                reviewer=args.reviewer,
+                role=args.role,
+                reason=args.reason,
+                reviewed=args.reviewed,
+                audit_log_path=settings.audit_log_path,
+            )
+            print(f"signed report: {res.signed_path}")
+            print(f"reviewed draft sha256: {res.draft_sha256}")
+            return EXIT_OK
+
         if args.command == "sandbox":
             if args.action == "up":
                 session = sandbox.up(settings)
@@ -235,6 +288,9 @@ def main(argv: list[str] | None = None) -> int:
     except gate2.Gate2Error as exc:
         _err(f"gate 2: {exc}")
         return EXIT_GATE_REFUSED
+    except gate3.Gate3Error as exc:
+        _err(f"gate 3: {exc}")
+        return EXIT_GATE3_REFUSED
     except InputError as exc:
         _err(str(exc))
         return EXIT_INPUT

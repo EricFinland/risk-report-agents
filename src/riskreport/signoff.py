@@ -72,6 +72,13 @@ def sign_off(
     if not is_draft(text):
         raise SignoffError(f"{draft_path.name} is not an unsigned DRAFT report")
     digest = hashlib.sha256(raw).hexdigest()
+    # Gate 3: a draft rejected by a reviewer, or already signed, cannot be signed.
+    from riskreport.gate3 import Gate3Error, check_signable  # gate3 imports this module
+
+    try:
+        check_signable(audit_log_path, digest)
+    except Gate3Error as exc:
+        raise SignoffError(str(exc)) from exc
     when = (now or datetime.now(UTC)).isoformat(timespec="seconds").replace("+00:00", "Z")
 
     start, end = text.index(SIGNOFF_START), text.index(SIGNOFF_END) + len(SIGNOFF_END)
